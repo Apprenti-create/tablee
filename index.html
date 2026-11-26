@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0D6A58">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tablée">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>Tablée</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=DM+Sans:wght@400;500;700&display=swap">
+<style>
+/* Layout: panneau de réglages en haut, semaine en grille (dimanche en bandeau doré), liste de courses par rayon */
+:root{
+  --bg:#F1F5F2; --surface:#FFFFFF; --surface2:#E8EFEA; --fg:#12201B; --muted:#53655D; --line:#D3DED7;
+  --accent:#0D6A58; --accent-fg:#FFFFFF; --accent-soft:#DDEFE8;
+  --sun:#7D5200; --sun-bg:#FBF1D6; --sun-line:#E2C77C;
+  --focus:#1456D6;
+  --f-display:'Bricolage Grotesque','Avenir Next','Segoe UI',system-ui,sans-serif;
+  --f-body:'DM Sans','Segoe UI',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0D1512; --surface:#15211C; --surface2:#1C2B25; --fg:#E8F0EC; --muted:#9BB0A6; --line:#27382F;
+    --accent:#4FD1B4; --accent-fg:#06241D; --accent-soft:#163A31;
+    --sun:#F0C35A; --sun-bg:#2B2410; --sun-line:#5C4A18; --focus:#8FB4FF; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0D1512; --surface:#15211C; --surface2:#1C2B25; --fg:#E8F0EC; --muted:#9BB0A6; --line:#27382F;
+  --accent:#4FD1B4; --accent-fg:#06241D; --accent-soft:#163A31;
+  --sun:#F0C35A; --sun-bg:#2B2410; --sun-line:#5C4A18; --focus:#8FB4FF; color-scheme:dark;
+}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:16px;line-height:1.5;
+  padding-block:24px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+*{box-sizing:border-box}
+.wrap{max-width:1120px;margin-inline:auto;display:flex;flex-direction:column;gap:32px}
+h1,h2,h3,h4{font-family:var(--f-display);margin:0;text-wrap:balance;line-height:1.15}
+p{margin:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+
+.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px}
+.top h1{font-size:2.2rem;letter-spacing:-.02em;color:var(--accent)}
+.top p{color:var(--muted)}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px 24px;align-items:start}
+.ctrl{display:flex;flex-direction:column;gap:8px;min-width:0}
+.lbl{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.stepper{display:inline-flex;align-items:center;gap:6px}
+.stepper output{min-width:2.2em;text-align:center;font-family:var(--f-display);font-size:1.3rem;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:inherit;font-size:14px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:700}
+select{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:inherit;font-size:14px;padding:0 10px;max-width:100%}
+.check{display:flex;align-items:center;gap:10px;min-height:40px;font-size:14px;cursor:pointer}
+.check input{width:20px;height:20px;accent-color:var(--accent);flex:none}
+.cta{display:flex;flex-direction:column;gap:8px;justify-content:flex-end;min-width:0}
+.hint{font-size:13px;color:var(--muted)}
+
+.btn{min-height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:inherit;font-size:14px;font-weight:500;cursor:pointer}
+.btn:hover:not(:disabled){border-color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:700;min-height:46px;font-size:15px}
+.btn.sm{min-height:36px;padding:0 12px;font-size:13px}
+.btn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:700}
+.lunch .btn[aria-pressed="true"]{background:transparent;border-color:var(--sun);color:var(--sun)}
+.lunch .btn{background:transparent;border-color:var(--sun-line);color:var(--fg)}
+
+.sec-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 16px;margin-bottom:6px}
+.sec-head h2{font-size:1.6rem;letter-spacing:-.01em}
+.sec-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+#status{font-size:13px;color:var(--accent);min-height:1em}
+.summary{color:var(--muted);font-size:14px;margin-bottom:16px}
+
+.week{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}
+@media (min-width:620px){.week{grid-template-columns:repeat(2,minmax(0,1fr))}.card.lunch,.card.last{grid-column:1/-1}}
+@media (min-width:940px){.week{grid-template-columns:repeat(3,minmax(0,1fr))}.card.lunch{grid-column:span 2}.card.last{grid-column:span 1}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.card.locked{border-color:var(--accent)}
+.card.lunch{background:var(--sun-bg);border-color:var(--sun-line)}
+.card.lunch.locked{border-color:var(--sun)}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:4px 10px;flex-wrap:wrap}
+.when{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.when b{color:var(--fg)}
+.kind{font-size:12px;font-weight:700;color:var(--accent)}
+.lunch .kind{color:var(--sun)}
+.card h3{font-size:1.25rem}
+.lunch h3{font-size:1.6rem}
+.desc{color:var(--muted);font-size:14px}
+.meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
+.tag{font-size:12px;padding:2px 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-weight:500}
+.lunch .tag{background:transparent;border:1px solid var(--sun-line);color:var(--sun)}
+.courses{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-block:4px}
+.course{display:flex;flex-direction:column;gap:2px;min-width:0}
+.course span{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--sun);font-weight:700}
+.course b{font-weight:500;line-height:1.3}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+details summary{cursor:pointer;color:var(--accent);font-weight:700;font-size:14px;min-height:36px;display:flex;align-items:center}
+.lunch details summary{color:var(--sun)}
+.ings{columns:2 170px;padding-left:18px;margin:6px 0 12px;font-size:14px}
+.ings li{break-inside:avoid;margin-bottom:2px}
+.steps{padding-left:20px;margin:6px 0 4px;font-size:14px;display:flex;flex-direction:column;gap:6px}
+.sub{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-top:6px}
+.empty{color:var(--muted);font-size:14px}
+
+.aisles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:16px;align-items:start}
+.aisle{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0}
+.aisle h4{font-size:1rem;margin-bottom:6px}
+.aisle ul{list-style:none;margin:0;padding:0}
+.aisle li label{display:flex;align-items:center;gap:10px;min-height:38px;cursor:pointer;font-size:14px}
+.aisle input{width:20px;height:20px;accent-color:var(--accent);flex:none}
+.aisle .nm{flex:1;min-width:0;overflow-wrap:anywhere}
+.aisle .qt{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.aisle li.done .nm{text-decoration:line-through;color:var(--muted)}
+.note{font-size:13px;color:var(--muted);margin-top:6px}
+#fallback{display:none}
+#fallback.on{display:block}
+#fallback textarea{width:100%;min-height:150px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:inherit;font-size:14px;padding:10px}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:16px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<style>html{color-scheme:light}body{margin:0}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Tablée</h1>
+    <p>Dîners légers toute la semaine, un vrai déjeuner le dimanche.</p>
+  </header>
+
+  <section class="panel" aria-labelledby="set-h">
+    <h2 id="set-h" class="sr">Réglages</h2>
+    <div class="ctrl">
+      <span class="lbl" id="lp">Convives</span>
+      <div class="stepper" role="group" aria-labelledby="lp">
+        <button class="btn" id="minus" type="button" aria-label="Une personne de moins">−</button>
+        <output id="people" aria-live="polite">4</output>
+        <button class="btn" id="plus" type="button" aria-label="Une personne de plus">+</button>
+      </div>
+    </div>
+    <div class="ctrl">
+      <span class="lbl" id="ld">Régime</span>
+      <div class="chips" role="group" aria-labelledby="ld">
+        <button class="chip" type="button" data-d="p" aria-pressed="false">Sans viande</button>
+        <button class="chip" type="button" data-d="v" aria-pressed="false">Végétarien</button>
+        <button class="chip" type="button" data-d="g" aria-pressed="false">Sans gluten</button>
+        <button class="chip" type="button" data-d="l" aria-pressed="false">Sans lactose</button>
+      </div>
+    </div>
+    <div class="ctrl">
+      <label class="lbl" for="maxT">Dîners prêts en</label>
+      <select id="maxT">
+        <option value="20">20 minutes maximum</option>
+        <option value="30">30 minutes maximum</option>
+        <option value="45">Peu importe</option>
+      </select>
+      <label class="check"><input type="checkbox" id="seasonal"><span>Produits de saison (<span id="seasonName"></span>)</span></label>
+    </div>
+    <div class="cta">
+      <button class="btn primary" id="compose" type="button">Composer la semaine</button>
+      <p class="hint">Gardez les plats qui vous plaisent, changez les autres un par un.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="week-h">
+    <div class="sec-head">
+      <h2 id="week-h">Votre semaine</h2>
+      <div class="sec-actions">
+        <button class="btn" id="copyMenu" type="button">Copier le menu</button>
+        <span id="status" role="status" aria-live="polite"></span>
+      </div>
+    </div>
+    <p class="summary" id="summary"></p>
+    <div class="week" id="week"></div>
+  </section>
+
+  <section aria-labelledby="shop-h">
+    <div class="sec-head">
+      <h2 id="shop-h">Liste de courses</h2>
+      <div class="sec-actions">
+        <button class="btn" id="copyShop" type="button">Copier la liste</button>
+        <button class="btn" id="uncheck" type="button">Tout décocher</button>
+      </div>
+    </div>
+    <p class="summary" id="shopSummary"></p>
+    <div class="aisles" id="shop"></div>
+    <p class="note">Les quantités suivent le nombre de convives. Vérifiez le placard avant de partir : huile, épices, farine et sucre sont regroupés à part.</p>
+  </section>
+
+  <section id="fallback" aria-label="Texte à copier">
+    <p class="hint">Votre navigateur bloque la copie automatique. Le texte est sélectionné, copiez-le avec Ctrl+C ou le menu de votre appareil.</p>
+    <textarea id="fbText" readonly></textarea>
+  </section>
+
+  <footer>Tablée enregistre votre semaine et vos réglages sur cet appareil. Les quantités sont des repères pour des portions de dîner léger et de déjeuner dominical.</footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+var $=function(s){return document.querySelector(s);};
+var AISLES={F:'Fruits et légumes',B:'Boucherie',P:'Poissons et crustacés',C:'Crèmerie et œufs',D:'Boulangerie',E:'Épicerie',S:'Placard à vérifier'};
+var AORDER=['F','B','P','C','D','E','S'];
+var DAYS=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche','Dimanche'];
+var SEASON=[8,9,10,11,0,1,2].indexOf(new Date().getMonth())>-1?'A':'P';
+var CAT={soupe:'Soupe',poisson:'Poisson',oeuf:'Œufs',legumineuses:'Légumineuses',volaille:'Volaille',cereales:'Céréales',legumes:'Légumes'};
+var KEY='tablee-v1';
+
+function ing(s){var a=s.split('|');return {n:a[0],q:parseFloat(a[1]),u:a[2],a:a[3]};}
+function D(id,n,c,t,s,g,d,i,st){return {id:id,n:n,c:c,t:t,s:s,g:g,d:d,i:i.map(ing),st:st,k:'d'};}
+function L(id,n,e,de,t,s,g,d,i,st){return {id:id,n:n,e:e,de:de,t:t,s:s,g:g,d:d,i:i.map(ing),st:st,k:'l'};}
+
+var DINNERS=[
+D('d1','Velouté de potimarron aux noisettes','soupe',30,'A','vpgl','Un velouté soyeux, des noisettes torréfiées et un filet d\'huile d\'olive.',
+ ['Potimarron|250|g|F','Oignons|0.5|pièce|F','Bouillon de légumes|250|ml|E','Noisettes concassées|10|g|E','Huile d\'olive|1|c. à s.|S'],
+ ['Coupez le potimarron en cubes (la peau se mange), émincez l\'oignon.','Faites suer l\'oignon 3 min dans l\'huile, ajoutez le potimarron et le bouillon.','Cuisez 20 min, puis mixez finement.','Servez avec les noisettes torréfiées à sec.']),
+D('d2','Soupe miso, champignons et tofu','soupe',20,'*','vpl','Un bouillon japonais léger, des nouilles de riz et du tofu ferme.',
+ ['Pâte de miso|1|c. à s.|E','Tofu ferme|80|g|C','Champignons de Paris|80|g|F','Oignons nouveaux|1|pièce|F','Nouilles de riz|40|g|E'],
+ ['Cuisez les nouilles selon le paquet, égouttez-les.','Faites revenir les champignons émincés 4 min à sec, ajoutez 350 ml d\'eau par personne et portez à frémissement.','Hors du feu, délayez le miso dans un peu de bouillon puis versez-le dans la soupe, sans le faire bouillir.','Ajoutez le tofu en dés, les nouilles et l\'oignon nouveau ciselé.']),
+D('d3','Omelette aux champignons et persil, salade verte','oeuf',15,'*','vpgl','Rapide, baveuse, accompagnée d\'une salade croquante.',
+ ['Œufs|2|pièce|C','Champignons de Paris|100|g|F','Persil|5|g|F','Salade verte|60|g|F','Huile d\'olive|1|c. à s.|S'],
+ ['Faites revenir les champignons émincés 5 min dans l\'huile, ajoutez le persil.','Battez les œufs, versez-les sur les champignons et cuisez doucement en ramenant les bords vers le centre.','Repliez l\'omelette baveuse et servez avec la salade assaisonnée.']),
+D('d4','Cabillaud en papillote, fenouil et citron','poisson',25,'A','pgl','Un poisson délicat cuit à la vapeur dans son papier, avec des pommes de terre.',
+ ['Dos de cabillaud|130|g|P','Fenouil|0.5|pièce|F','Citrons|0.5|pièce|F','Pommes de terre|150|g|F','Aneth|3|g|F','Huile d\'olive|1|c. à s.|S'],
+ ['Préchauffez le four à 190 °C. Émincez le fenouil finement.','Sur une feuille de papier cuisson, déposez le fenouil, le cabillaud, des rondelles de citron, l\'aneth et l\'huile.','Fermez la papillote et enfournez 18 min.','Servez avec les pommes de terre cuites à la vapeur.']),
+D('d5','Saumon laqué au miso, riz et brocoli','poisson',25,'*','pl','Un laquage sucré-salé en 10 minutes de four.',
+ ['Pavé de saumon|130|g|P','Pâte de miso|1|c. à s.|E','Miel|1|c. à c.|S','Riz basmati|70|g|E','Brocoli|150|g|F','Graines de sésame|5|g|E'],
+ ['Mélangez miso, miel et 1 c. à s. d\'eau, badigeonnez le saumon.','Cuisez le riz. Faites cuire le brocoli à la vapeur 6 min.','Enfournez le saumon 10 min à 200 °C, puis 2 min sous le gril.','Servez avec les graines de sésame.']),
+D('d6','Salade tiède de lentilles, œuf mollet','legumineuses',25,'*','vpgl','Des lentilles vertes à la moutarde, une carotte croquante, un œuf coulant.',
+ ['Lentilles vertes|70|g|E','Œufs|1|pièce|C','Carottes|1|pièce|F','Échalotes|0.5|pièce|F','Moutarde|1|c. à c.|S','Vinaigre de cidre|1|c. à s.|S','Persil|3|g|F','Huile d\'olive|1|c. à s.|S'],
+ ['Cuisez les lentilles 20 min dans l\'eau frémissante avec la carotte en petits dés.','Plongez les œufs 6 min 30 dans l\'eau bouillante, rafraîchissez-les, écalez.','Mélangez moutarde, vinaigre, huile et échalote émincée, versez sur les lentilles tièdes.','Ajoutez le persil et posez l\'œuf mollet dessus.']),
+D('d7','Poêlée de pois chiches, épinards et cumin','legumineuses',20,'*','vpgl','Une assiette complète en 20 minutes, parfumée au citron.',
+ ['Pois chiches cuits|120|g|E','Épinards frais|100|g|F','Ail|1|gousse|F','Cumin moulu|0.5|c. à c.|S','Citrons|0.25|pièce|F','Riz complet|50|g|E','Huile d\'olive|1|c. à s.|S'],
+ ['Cuisez le riz selon le paquet.','Faites dorer l\'ail et le cumin 1 min dans l\'huile.','Ajoutez les pois chiches égouttés, cuisez 5 min, puis les épinards 3 min.','Servez sur le riz avec un trait de citron.']),
+D('d8','Pâtes au brocoli et aux anchois','cereales',20,'A','pl','Le duo italien du placard : anchois fondus, brocoli et citron.',
+ ['Pâtes complètes|80|g|E','Brocoli|150|g|F','Filets d\'anchois|2|pièce|E','Ail|1|gousse|F','Piment doux|1|pincée|S','Citrons|0.25|pièce|F','Huile d\'olive|1|c. à s.|S'],
+ ['Cuisez les pâtes dans l\'eau salée, ajoutez le brocoli en petits bouquets 4 min avant la fin.','Faites fondre les anchois dans l\'huile avec l\'ail et le piment, à feu doux.','Mélangez pâtes et brocoli égouttés à la sauce avec un peu d\'eau de cuisson.','Terminez par le zeste et le jus du citron.']),
+D('d9','Wrap de poulet grillé et crudités','volaille',20,'*','l','Poulet citronné, houmous et légumes râpés dans une galette.',
+ ['Galettes de blé (tortillas)|2|pièce|E','Blanc de poulet|100|g|B','Carottes|1|pièce|F','Chou rouge|50|g|F','Concombre|0.25|pièce|F','Citrons|0.25|pièce|F','Houmous|2|c. à s.|C'],
+ ['Faites griller le poulet en lanières 8 min, citronnez.','Râpez la carotte, émincez le chou et le concombre.','Tartinez les galettes d\'houmous, garnissez de poulet et de crudités.','Roulez et coupez en deux.']),
+D('d10','Salade de poulet, pomme, endives et noix','volaille',15,'A','gl','Une salade d\'automne : croquante, acidulée, rassasiante.',
+ ['Blanc de poulet cuit|100|g|B','Endives|1|pièce|F','Pommes|0.5|pièce|F','Noix|15|g|E','Moutarde|1|c. à c.|S','Huile d\'olive|1|c. à s.|S'],
+ ['Effilochez le poulet (le reste d\'un poulet rôti convient très bien).','Coupez endives et pomme, concassez les noix.','Mélangez moutarde et huile, assaisonnez la salade et servez aussitôt.']),
+D('d11','Gratin léger de chou-fleur au fromage blanc','legumes',35,'A','vpg','Un gratin sans béchamel lourde, servi avec une salade verte.',
+ ['Chou-fleur|250|g|F','Fromage blanc|60|g|C','Emmental râpé|25|g|C','Œufs|0.5|pièce|C','Muscade|1|pincée|S','Salade verte|50|g|F'],
+ ['Détaillez le chou-fleur en bouquets, cuisez-les 8 min à la vapeur.','Mélangez fromage blanc, œuf, muscade, sel et poivre.','Disposez le chou-fleur dans un plat, nappez de sauce, parsemez d\'emmental.','Gratinez 20 min à 200 °C. Servez avec la salade.']),
+D('d12','Tarte fine aux poireaux et chèvre','legumes',30,'A','vp','Une pâte feuilletée, des poireaux fondants, du chèvre frais.',
+ ['Pâte feuilletée|0.25|rouleau|C','Poireaux|1|pièce|F','Bûche de chèvre|40|g|C','Crème légère|1|c. à s.|C','Thym|1|branche|F','Salade verte|50|g|F'],
+ ['Préchauffez le four à 200 °C. Faites fondre les poireaux émincés 10 min à la poêle.','Étalez la pâte, tartinez-la de crème, répartissez les poireaux, le chèvre en rondelles et le thym.','Enfournez 20 min.','Servez avec la salade verte.']),
+D('d13','Dahl de lentilles corail au lait de coco','legumineuses',25,'*','vpgl','Un plat doux et épicé, prêt en 25 minutes.',
+ ['Lentilles corail|70|g|E','Lait de coco|80|ml|E','Oignons|0.5|pièce|F','Ail|1|gousse|F','Gingembre frais|5|g|F','Curcuma|0.5|c. à c.|S','Riz basmati|60|g|E','Coriandre|3|g|F','Tomates concassées|60|g|E'],
+ ['Faites suer oignon, ail et gingembre hachés 3 min, ajoutez le curcuma.','Ajoutez les lentilles rincées, les tomates et 250 ml d\'eau par personne.','Cuisez 15 min, incorporez le lait de coco.','Servez sur le riz avec la coriandre.']),
+D('d14','Crevettes au gingembre, nouilles de riz et pak choï','poisson',20,'*','pgl','Un sauté vif, une assiette légère.',
+ ['Crevettes décortiquées|120|g|P','Nouilles de riz|60|g|E','Gingembre frais|5|g|F','Pak choï|1|pièce|F','Ail|1|gousse|F','Citrons verts|0.25|pièce|F','Sauce soja (tamari)|1|c. à s.|E','Huile d\'olive|1|c. à s.|S'],
+ ['Trempez les nouilles dans l\'eau très chaude le temps indiqué.','Faites sauter ail et gingembre 30 s, ajoutez les crevettes 3 min.','Ajoutez le pak choï émincé et la sauce soja, 2 min.','Mêlez les nouilles égouttées, finissez au citron vert.']),
+D('d15','Bowl de quinoa, patate douce rôtie et avocat','cereales',30,'A','vpgl','Un bol complet : quinoa, patate douce, avocat, graines de courge.',
+ ['Quinoa|60|g|E','Patates douces|200|g|F','Avocats|0.5|pièce|F','Graines de courge|10|g|E','Citrons|0.25|pièce|F','Pousses d\'épinards|40|g|F','Huile d\'olive|1|c. à s.|S'],
+ ['Rôtissez la patate douce en cubes 25 min à 200 °C avec de l\'huile.','Cuisez le quinoa 12 min dans deux fois son volume d\'eau.','Montez le bol : quinoa, pousses d\'épinards, patate douce, avocat en tranches.','Parsemez de graines et arrosez de citron.']),
+D('d16','Shakshuka aux poivrons','oeuf',25,'*','vpl','Des œufs pochés dans une sauce tomate épicée.',
+ ['Œufs|2|pièce|C','Tomates concassées|200|g|E','Poivrons rouges|0.5|pièce|F','Oignons|0.5|pièce|F','Ail|1|gousse|F','Paprika|1|c. à c.|S','Cumin moulu|0.5|c. à c.|S','Coriandre|3|g|F','Pain de campagne|1|tranche|D','Huile d\'olive|1|c. à s.|S'],
+ ['Faites revenir oignon, poivron et ail en lamelles 8 min avec les épices.','Ajoutez les tomates, cuisez 10 min jusqu\'à épaississement.','Creusez des puits, cassez les œufs, couvrez 6 min.','Parsemez de coriandre, servez avec le pain.']),
+D('d17','Poisson blanc poêlé, purée de céleri','poisson',25,'A','pg','Une purée onctueuse sans pomme de terre, un filet nacré.',
+ ['Filet de lieu ou de merlu|130|g|P','Céleri-rave|200|g|F','Lait demi-écrémé|50|ml|C','Beurre|5|g|C','Citrons|0.25|pièce|F','Persil|3|g|F'],
+ ['Épluchez le céleri-rave, cuisez-le 20 min dans l\'eau bouillante.','Mixez-le avec le lait chaud et le beurre.','Poêlez le poisson 3 min de chaque côté.','Servez avec le persil et un trait de citron.']),
+D('d18','Toasts de chèvre chaud, mâche et poire','legumes',15,'A','vp','Le grand classique, avec des fruits de saison.',
+ ['Pain de campagne|2|tranche|D','Bûche de chèvre|50|g|C','Mâche|60|g|F','Noix|10|g|E','Miel|1|c. à c.|S','Poires|0.5|pièce|F','Huile d\'olive|1|c. à s.|S'],
+ ['Préchauffez le gril. Toastez le pain, posez le chèvre en tranches, nappez de miel.','Gratinez 5 min.','Dressez la mâche, la poire en lamelles et les noix, assaisonnez d\'huile et servez avec les toasts.']),
+D('d19','Soupe de poireaux et pommes de terre','soupe',30,'A','vpgl','La soupe de grand-mère, ciboulette fraîche.',
+ ['Poireaux|1.5|pièce|F','Pommes de terre|120|g|F','Bouillon de légumes|300|ml|E','Ciboulette|2|g|F','Huile d\'olive|1|c. à s.|S'],
+ ['Émincez poireaux et pommes de terre, faites-les suer 5 min dans l\'huile.','Mouillez avec le bouillon chaud, cuisez 25 min.','Mixez, parsemez de ciboulette.']),
+D('d20','Curry de légumes d\'hiver au lait de coco','legumes',30,'A','vpgl','Butternut, chou et lait de coco, sur du riz basmati.',
+ ['Butternut|200|g|F','Chou vert|80|g|F','Lait de coco|100|ml|E','Pâte de curry|1|c. à c.|E','Riz basmati|60|g|E','Oignons|0.5|pièce|F','Coriandre|3|g|F'],
+ ['Faites revenir l\'oignon et la pâte de curry 2 min.','Ajoutez butternut en cubes, chou émincé, lait de coco et 100 ml d\'eau par personne.','Cuisez 20 min à couvert. Cuisez le riz en parallèle.','Servez avec la coriandre.']),
+D('d21','Poulet au citron, haricots verts poêlés','volaille',25,'*','gl','Un poulet doré déglacé au citron, pommes de terre grenaille.',
+ ['Blanc de poulet|130|g|B','Citrons|0.5|pièce|F','Haricots verts|150|g|F','Ail|1|gousse|F','Pommes de terre grenaille|120|g|F','Huile d\'olive|1|c. à s.|S'],
+ ['Faites cuire les pommes de terre grenaille 15 min à l\'eau.','Poêlez le poulet 6 min de chaque côté avec l\'ail, déglacez au jus de citron.','Poêlez les haricots verts 8 min, servez ensemble.']),
+D('d22','Salade niçoise allégée','poisson',20,'P','pgl','Thon, œuf, haricots verts et olives, vinaigrette courte.',
+ ['Thon au naturel|80|g|E','Œufs|1|pièce|C','Tomates|150|g|F','Haricots verts|80|g|F','Olives noires|20|g|E','Pommes de terre|100|g|F','Vinaigre de vin|1|c. à s.|S','Huile d\'olive|1|c. à s.|S'],
+ ['Cuisez les œufs 9 min, les pommes de terre et les haricots verts à l\'eau.','Coupez les tomates, émiettez le thon.','Assemblez avec les olives, assaisonnez d\'huile et de vinaigre.']),
+D('d23','Salade de pâtes, tomates cerises et mozzarella','cereales',15,'P','vp','Fraîche, rapide, parfumée au basilic.',
+ ['Coquillettes|70|g|E','Tomates cerises|120|g|F','Mozzarella|60|g|C','Basilic|3|g|F','Roquette|30|g|F','Huile d\'olive|1|c. à s.|S'],
+ ['Cuisez les pâtes, rincez-les à l\'eau froide.','Coupez tomates et mozzarella.','Mélangez avec roquette, basilic et huile d\'olive.']),
+D('d24','Gaspacho andalou, tartines à l\'ail','soupe',15,'P','vpl','Un velouté froid de tomate, concombre et poivron.',
+ ['Tomates|300|g|F','Concombre|0.25|pièce|F','Poivrons rouges|0.25|pièce|F','Ail|1|gousse|F','Vinaigre de vin|1|c. à c.|S','Pain de campagne|2|tranche|D','Huile d\'olive|1|c. à s.|S'],
+ ['Mixez tomates, concombre, poivron, une demi-gousse d\'ail, vinaigre et huile jusqu\'à un velouté lisse.','Réservez au frais le temps de préparer les tartines.','Toastez le pain, frottez-le d\'ail et d\'huile.']),
+D('d25','Tartines de ricotta et légumes grillés','legumes',20,'P','vp','Courgette et aubergine grillées sur une ricotta citronnée.',
+ ['Pain de campagne|2|tranche|D','Ricotta|60|g|C','Courgettes|0.5|pièce|F','Aubergines|0.25|pièce|F','Basilic|3|g|F','Huile d\'olive|1|c. à s.|S'],
+ ['Tranchez courgette et aubergine, grillez-les à la poêle 3 min de chaque côté.','Toastez le pain, tartinez de ricotta.','Garnissez de légumes, parsemez de basilic.']),
+D('d26','Salade de quinoa, concombre, menthe et feta','cereales',20,'P','vpg','Une salade complète qui se prépare à l\'avance.',
+ ['Quinoa|60|g|E','Concombre|0.5|pièce|F','Feta|40|g|C','Menthe|3|g|F','Tomates cerises|80|g|F','Citrons|0.25|pièce|F','Huile d\'olive|1|c. à s.|S'],
+ ['Cuisez le quinoa 12 min, laissez refroidir.','Coupez concombre et tomates, émiettez la feta, ciselez la menthe.','Mélangez avec le jus de citron et l\'huile.']),
+D('d27','Œufs cocotte aux épinards','oeuf',20,'A','vpg','Des œufs baveux au four sur un lit d\'épinards crémeux.',
+ ['Œufs|2|pièce|C','Épinards frais|100|g|F','Crème légère|1|c. à s.|C','Parmesan|10|g|C'],
+ ['Préchauffez le four à 180 °C. Faites tomber les épinards à la poêle.','Répartissez-les dans des ramequins avec la crème, cassez les œufs dessus.','Enfournez 8 à 10 min, parsemez de parmesan.'])
+];
+
+var LUNCHES=[
+L('l1','Gigot d\'agneau aux herbes et gratin dauphinois','Velouté de châtaignes','Poires pochées au vin épicé',170,'A','g','Le grand dimanche d\'hiver : un gigot rosé, un gratin fondant, des poires parfumées.',
+ ['Gigot d\'agneau|250|g|B','Ail|1|gousse|F','Romarin|1|branche|F','Thym|1|branche|F','Pommes de terre|200|g|F','Crème liquide|60|ml|C','Lait demi-écrémé|60|ml|C','Gruyère râpé|15|g|C','Châtaignes cuites|60|g|E','Bouillon de volaille|150|ml|E','Poires|1|pièce|F','Vin rouge|100|ml|E','Sucre|20|g|S','Cannelle|1|pincée|S','Huile d\'olive|1|c. à s.|S'],
+ ['Sortez le gigot 1 h avant. Piquez-le d\'ail, frottez-le d\'huile, de thym et de romarin.','Gratin : tranchez finement les pommes de terre, frottez le plat d\'ail, versez lait et crème, parsemez de gruyère. Enfournez 1 h 15 à 160 °C.','Poires : pelez-les, pochez-les 35 min dans le vin, le sucre et la cannelle, puis faites réduire le jus.','Gigot : enfournez à 200 °C pendant 15 min, puis baissez à 160 °C. Comptez 12 min par 500 g pour une cuisson rosée.','Entrée : mixez les châtaignes avec le bouillon chaud.','Laissez reposer le gigot 15 min sous papier aluminium avant de le trancher.']),
+L('l2','Pot-au-feu à l\'ancienne, sauce gribiche','Poireaux vinaigrette','Pommes rôties au miel et à la cannelle',180,'A','g','Bœuf fondant, légumes racines et bouillon, avec une sauce gribiche vive.',
+ ['Bœuf à pot-au-feu|250|g|B','Os à moelle|1|pièce|B','Carottes|1|pièce|F','Navets|1|pièce|F','Poireaux|3|pièce|F','Pommes de terre|150|g|F','Oignons|0.25|pièce|F','Cornichons|20|g|E','Moutarde|2|c. à c.|S','Œufs|1|pièce|C','Vinaigre de vin|1|c. à s.|S','Huile d\'olive|2|c. à s.|S','Pommes|1|pièce|F','Miel|1|c. à s.|S','Beurre|10|g|C','Cannelle|1|pincée|S','Gros sel|1|pincée|S'],
+ ['Plongez la viande dans l\'eau froide salée, portez à frémissement, écumez. Cuisez 2 h 15 à petit bouillon.','Ajoutez carottes, navets, oignon et pommes de terre pour les 45 dernières minutes.','Poireaux : cuisez-les 12 min dans le bouillon, servez-les tièdes avec une vinaigrette moutarde-vinaigre-huile.','Gribiche : écrasez les œufs durs, ajoutez cornichons hachés, moutarde, vinaigre et huile.','Pommes : coupez-les en quartiers, enfournez 25 min à 180 °C avec miel, beurre et cannelle.']),
+L('l3','Blanquette de veau et riz pilaf','Œufs mimosa','Mousse au chocolat noir',120,'A','','La blanquette classique, onctueuse, et une mousse aérienne.',
+ ['Veau (épaule, poitrine)|200|g|B','Carottes|1|pièce|F','Oignons|0.5|pièce|F','Champignons de Paris|60|g|F','Crème liquide|50|ml|C','Œufs|2.5|pièce|C','Citrons|0.25|pièce|F','Farine|10|g|S','Beurre|10|g|C','Riz basmati|70|g|E','Mayonnaise|1|c. à s.|E','Chocolat noir|40|g|E'],
+ ['Mousse : faites fondre le chocolat, incorporez les jaunes puis les blancs montés. Réservez 4 h au frais.','Blanquette : couvrez le veau d\'eau froide, portez à frémissement, écumez, ajoutez carottes et oignon. Cuisez 1 h 15.','Faites un roux avec beurre et farine, mouillez avec un peu de bouillon, ajoutez champignons et crème, nappez la viande. Finissez au citron.','Œufs mimosa : cuisez 9 min, écalez, garnissez les moitiés de jaunes écrasés avec la mayonnaise.','Cuisez le riz en pilaf pendant que la sauce réduit.']),
+L('l4','Poulet fermier rôti, pommes grenaille et jus au thym','Salade d\'endives, pomme et noix','Crumble pommes-poires',120,'*','','Le poulet du dimanche, peau dorée, et un crumble tiède.',
+ ['Poulet fermier entier|350|g|B','Pommes de terre grenaille|200|g|F','Citrons|0.25|pièce|F','Thym|1|branche|F','Ail|1|gousse|F','Beurre|30|g|C','Endives|1|pièce|F','Pommes|1|pièce|F','Poires|0.5|pièce|F','Noix|15|g|E','Farine|25|g|S','Sucre|20|g|S','Moutarde|1|c. à c.|S','Huile d\'olive|1|c. à s.|S'],
+ ['Crumble : coupez pommes et poires en dés, recouvrez d\'un sablage de farine, sucre et beurre. Enfournez 35 min à 180 °C.','Sortez le poulet 30 min avant, farcissez-le de citron, thym et ail, beurrez la peau.','Rôtissez à 200 °C : comptez 20 min par livre, avec les pommes de terre autour. Arrosez régulièrement.','Entrée : mêlez endives, pomme en dés et noix avec une vinaigrette moutarde-huile.','Laissez reposer le poulet 10 min avant de découper, déglacez le plat pour le jus.']),
+L('l5','Bar en croûte de sel, fondue de poireaux','Salade d\'agrumes et fenouil','Tarte au citron meringuée',105,'A','p','Un poisson entier cuit sous sa croûte, parfaitement juteux.',
+ ['Bar de ligne entier|300|g|P','Gros sel|250|g|S','Œufs|1.5|pièce|C','Poireaux|2|pièce|F','Crème légère|2|c. à s.|C','Oranges|1|pièce|F','Pamplemousses|0.5|pièce|F','Fenouil|0.25|pièce|F','Citrons|1|pièce|F','Pâte sablée|0.25|rouleau|C','Sucre|30|g|S','Beurre|15|g|C','Huile d\'olive|1|c. à s.|S'],
+ ['Tarte : précuisez la pâte 15 min, garnissez de crème au citron (jus, zeste, œufs, sucre, beurre), enfournez 15 min, couvrez de meringue.','Mélangez le gros sel avec un blanc d\'œuf et un peu d\'eau, enrobez le bar. Enfournez 30 min à 200 °C.','Fondue : faites suer les poireaux émincés 15 min au beurre, liez à la crème.','Entrée : pelez les agrumes à vif, mêlez-les au fenouil émincé et à l\'huile d\'olive.','Cassez la croûte à table, retirez la peau, servez le poisson sur la fondue.']),
+L('l6','Lasagnes aux légumes d\'hiver et ricotta','Salade de mâche, grenade et noix','Fondant au chocolat',100,'A','vp','Des lasagnes végétariennes généreuses, un fondant coulant.',
+ ['Feuilles de lasagne|50|g|E','Butternut|120|g|F','Épinards frais|80|g|F','Poireaux|0.5|pièce|F','Ricotta|60|g|C','Mozzarella|40|g|C','Parmesan|15|g|C','Tomates concassées|120|g|E','Lait demi-écrémé|100|ml|C','Farine|10|g|S','Mâche|50|g|F','Grenade|0.25|pièce|F','Noix|10|g|E','Chocolat noir|40|g|E','Œufs|1|pièce|C','Beurre|25|g|C','Sucre|20|g|S'],
+ ['Fondant : fondez chocolat et beurre, ajoutez sucre, œuf et farine. Réservez, cuisez 9 min à 200 °C avant de servir.','Rôtissez le butternut en dés 20 min, faites tomber poireaux et épinards.','Béchamel : roux de beurre et farine, lait, muscade.','Montez les lasagnes : sauce tomate, pâtes, légumes, ricotta, béchamel, mozzarella. Répétez. Parmesan en finition.','Enfournez 35 min à 190 °C. Entrée : mâche, grenade et noix.']),
+L('l7','Daube de bœuf et polenta crémeuse','Salade frisée, lardons et œuf poché','Clafoutis aux poires',200,'A','','Une daube mijotée longuement, une polenta soyeuse.',
+ ['Bœuf (paleron)|200|g|B','Vin rouge|100|ml|E','Carottes|1|pièce|F','Oignons|0.5|pièce|F','Lard fumé|30|g|B','Ail|1|gousse|F','Oranges|0.25|pièce|F','Thym|1|branche|F','Polenta|50|g|E','Parmesan|15|g|C','Frisée|50|g|F','Œufs|2|pièce|C','Poires|1|pièce|F','Lait demi-écrémé|60|ml|C','Farine|20|g|S','Sucre|25|g|S','Vinaigre de vin|1|c. à s.|S'],
+ ['La veille ou le matin : marinez le bœuf avec le vin, les carottes, l\'oignon, l\'ail, le zeste d\'orange et le thym.','Faites revenir les lardons, saisissez la viande, mouillez avec la marinade. Mijotez 3 h à feu doux.','Clafoutis : mélangez œuf, farine, sucre et lait, versez sur les poires en tranches, enfournez 35 min à 180 °C.','Polenta : versez-la en pluie dans l\'eau bouillante, cuisez 10 min, ajoutez le parmesan.','Entrée : frisée vinaigrée, lardons et œuf poché 3 min.']),
+L('l8','Rôti de porc au romarin et ratatouille','Tomates anciennes et burrata','Tarte fine aux abricots',100,'P','','Un rôti tendre, une ratatouille d\'été, une tarte fine.',
+ ['Rôti de porc|180|g|B','Romarin|1|branche|F','Aubergines|0.5|pièce|F','Courgettes|0.5|pièce|F','Poivrons rouges|0.5|pièce|F','Tomates|150|g|F','Oignons|0.5|pièce|F','Ail|1|gousse|F','Tomates anciennes|150|g|F','Burrata|0.5|pièce|C','Basilic|3|g|F','Pâte feuilletée|0.25|rouleau|C','Abricots|3|pièce|F','Sucre|15|g|S','Amandes en poudre|10|g|E','Huile d\'olive|2|c. à s.|S'],
+ ['Tarte : garnissez la pâte d\'amandes en poudre, d\'abricots en quartiers, saupoudrez de sucre. Enfournez 25 min à 200 °C.','Ratatouille : faites revenir oignon, ail, poivron, aubergine, courgette, puis les tomates. Mijotez 40 min.','Rôti : frottez-le de romarin et d\'huile, cuisez 50 min à 180 °C. Reposez 10 min.','Entrée : tomates anciennes en tranches, burrata, basilic et huile d\'olive.']),
+L('l9','Dorade royale au four, légumes du sud','Salade de melon, feta et menthe','Panna cotta aux fruits rouges',90,'P','pg','Un déjeuner léger et ensoleillé, du poisson entier.',
+ ['Dorade royale entière|300|g|P','Citrons|0.5|pièce|F','Fenouil|0.5|pièce|F','Tomates cerises|100|g|F','Courgettes|0.5|pièce|F','Olives noires|15|g|E','Melon|0.25|pièce|F','Feta|30|g|C','Menthe|3|g|F','Crème liquide|80|ml|C','Gélatine|1|feuille|E','Sucre|15|g|S','Fruits rouges|60|g|F','Huile d\'olive|1|c. à s.|S'],
+ ['Panna cotta : chauffez crème et sucre, ajoutez la gélatine ramollie, moulez, 4 h au frais.','Disposez fenouil, courgette, tomates et olives dans un plat, posez la dorade au centre avec citron et huile.','Enfournez 25 min à 200 °C.','Entrée : melon en dés, feta émiettée, menthe ciselée.','Servez la panna cotta avec les fruits rouges.'])
+];
+
+var BYID={};
+DINNERS.concat(LUNCHES).forEach(function(r){BYID[r.id]=r;});
+
+var S={people:4,diets:[],seasonal:true,maxT:30,week:[null,null,null,null,null,null,null,null],checked:{}};
+try{
+  var raw=localStorage.getItem(KEY);
+  if(raw){var o=JSON.parse(raw);if(o&&Array.isArray(o.week)&&o.week.length===8){S=Object.assign(S,o);}}
+}catch(e){}
+S.people=Math.min(8,Math.max(1,parseInt(S.people,10)||4));
+S.diets=Array.isArray(S.diets)?S.diets.filter(function(d){return 'pvgl'.indexOf(d)>-1;}):[];
+S.maxT=[20,30,45].indexOf(S.maxT)>-1?S.maxT:30;
+S.checked=S.checked&&typeof S.checked==='object'?S.checked:{};
+S.week=S.week.map(function(s,i){
+  if(!s||!BYID[s.id])return null;
+  var r=BYID[s.id];
+  return (i===6?r.k==='l':r.k==='d')?{id:s.id,locked:!!s.locked}:null;
+});
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+
+function kindOf(i){return i===6?'l':'d';}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+
+/* dates : on prépare toujours la semaine à venir */
+var monday=(function(){
+  var d=new Date();d.setHours(12,0,0,0);
+  var dow=(d.getDay()+6)%7;
+  if(dow!==0)d.setDate(d.getDate()+(7-dow));
+  return d;
+})();
+var dfmt=new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'short'});
+function dateOf(i){var d=new Date(monday.getTime());d.setDate(d.getDate()+(i<=5?i:6));return d;}
+function rangeLabel(){return 'Semaine du '+dfmt.format(dateOf(0))+' au '+dfmt.format(dateOf(6));}
+
+/* quantités */
+function scale(q,u,p){
+  var v=q*p;
+  if(u==='g'||u==='ml'){return v>=100?Math.ceil(v/10-1e-9)*10:Math.ceil(v/5-1e-9)*5;}
+  if(u==='c. à s.'||u==='c. à c.'){return Math.ceil(v*2-1e-9)/2;}
+  return Math.ceil(v-1e-9);
+}
+var PL={gousse:'gousses',branche:'branches',tranche:'tranches',feuille:'feuilles',rouleau:'rouleaux',pincée:'pincées'};
+function fmt(v,u){
+  if(u==='g'&&v>=1000)return (v/1000).toLocaleString('fr-FR',{maximumFractionDigits:2})+' kg';
+  if(u==='ml'&&v>=1000)return (v/1000).toLocaleString('fr-FR',{maximumFractionDigits:2})+' L';
+  var n=v.toLocaleString('fr-FR');
+  if(u==='pièce')return n;
+  return n+' '+((v>1&&PL[u])?PL[u]:u);
+}
+
+/* génération */
+function pool(kind){
+  var src=kind==='l'?LUNCHES:DINNERS;
+  var base=src.filter(function(r){
+    return S.diets.every(function(d){return r.g.indexOf(d)>-1;})&&(!S.seasonal||r.s==='*'||r.s===SEASON);
+  });
+  if(kind==='l')return base;
+  var fast=base.filter(function(r){return r.t<=S.maxT;});
+  return fast.length>=3?fast:base;
+}
+function neighbors(i){
+  var order=[0,1,2,3,4,5,7],p=order.indexOf(i);
+  return [order[p-1],order[p+1]].filter(function(x){return x!==undefined;});
+}
+function pick(i,avoid){
+  var kind=kindOf(i),all=pool(kind);
+  var used={};
+  S.week.forEach(function(s,k){if(s&&k!==i)used[s.id]=true;});
+  var c=all.filter(function(r){return r.id!==avoid&&!used[r.id];});
+  if(!c.length)c=all.filter(function(r){return r.id!==avoid;});
+  if(!c.length)return null;
+  if(kind==='l')return c[Math.floor(Math.random()*c.length)].id;
+  var neigh=neighbors(i).map(function(k){return S.week[k]?BYID[S.week[k].id]:null;}).filter(Boolean);
+  var counts={};
+  S.week.forEach(function(s,k){if(s&&k!==i&&kindOf(k)==='d'){var cc=BYID[s.id].c;counts[cc]=(counts[cc]||0)+1;}});
+  var best=null,bs=-1e9;
+  c.forEach(function(r){
+    var sc=Math.random();
+    if(neigh.some(function(n){return n.c===r.c;}))sc-=5;
+    var n=counts[r.c]||0;
+    if(n>=2)sc-=3;
+    if(n>=3)sc-=10;
+    if(i===7){
+      if(['soupe','oeuf','legumes','legumineuses'].indexOf(r.c)>-1)sc+=1.5;
+      if(r.t<=20)sc+=1;
+    }
+    if(sc>bs){bs=sc;best=r;}
+  });
+  return best.id;
+}
+function compose(){
+  var i;
+  for(i=0;i<8;i++){if(!(S.week[i]&&S.week[i].locked))S.week[i]=null;}
+  for(i=0;i<8;i++){
+    if(!S.week[i]){var id=pick(i);S.week[i]=id?{id:id,locked:false}:null;}
+  }
+  S.checked={};
+  save();
+}
+
+/* rendu */
+var openSet={};
+function tagsOf(r){
+  var t=[];
+  if(r.g.indexOf('v')>-1)t.push('Végétarien');else if(r.g.indexOf('p')>-1)t.push('Sans viande');
+  if(r.g.indexOf('g')>-1)t.push('Sans gluten');
+  if(r.g.indexOf('l')>-1)t.push('Sans lactose');
+  return t;
+}
+function dur(t){return t>=60?Math.floor(t/60)+' h'+(t%60?' '+(t%60<10?'0':'')+t%60:''):t+' min';}
+function cardHTML(i){
+  var s=S.week[i],kind=kindOf(i),isL=i===6;
+  var label=isL?'Déjeuner':(i===7?'Dîner léger':'Dîner');
+  var head='<div class="head"><div class="when"><b>'+DAYS[i]+'</b> '+dfmt.format(dateOf(i))+'</div><span class="kind">'+label+'</span></div>';
+  var cls='card'+(isL?' lunch':'')+(i===7?' last':'')+(s&&s.locked?' locked':'');
+  if(!s){
+    return '<article class="'+cls+'" data-i="'+i+'">'+head+'<p class="empty">Aucune recette ne correspond à ces réglages. Assouplissez le régime, le temps ou la saison.</p></article>';
+  }
+  var r=BYID[s.id];
+  var tags=tagsOf(r).map(function(t){return '<span class="tag">'+t+'</span>';}).join('');
+  var meta='<div class="meta"><span>'+dur(r.t)+(isL?' en cuisine':'')+'</span>'+(r.c?'<span>· '+CAT[r.c]+'</span>':'')+tags+'</div>';
+  var courses=isL?'<div class="courses"><div class="course"><span>Entrée</span><b>'+esc(r.e)+'</b></div><div class="course"><span>Plat</span><b>'+esc(r.n)+'</b></div><div class="course"><span>Dessert</span><b>'+esc(r.de)+'</b></div></div>':'';
+  var title=isL?'Le déjeuner du dimanche':r.n;
+  var ings=r.i.map(function(x){
+    var v=scale(x.q,x.u,S.people),q=fmt(v,x.u);
+    return '<li>'+(x.u==='pièce'?q+' ':q+' · ')+esc(x.n.toLowerCase())+'</li>';
+  }).join('');
+  var steps=r.st.map(function(x){return '<li>'+esc(x)+'</li>';}).join('');
+  var locked=!!s.locked;
+  return '<article class="'+cls+'" data-i="'+i+'">'+head+
+    '<h3>'+esc(title)+'</h3>'+courses+'<p class="desc">'+esc(r.d)+'</p>'+meta+
+    '<div class="actions"><button class="btn sm" type="button" data-act="reroll" data-i="'+i+'"'+(locked?' disabled':'')+'>Changer</button>'+
+    '<button class="btn sm" type="button" data-act="lock" data-i="'+i+'" aria-pressed="'+locked+'">'+(locked?'Gardé':'Garder')+'</button></div>'+
+    '<details data-i="'+i+'"'+(openSet[i]?' open':'')+'><summary>Ingrédients et recette</summary>'+
+    '<div class="sub">Pour '+S.people+' personne'+(S.people>1?'s':'')+'</div><ul class="ings">'+ings+'</ul>'+
+    '<div class="sub">Préparation</div><ol class="steps">'+steps+'</ol></details></article>';
+}
+function renderWeek(){
+  var h='';
+  for(var i=0;i<8;i++)h+=cardHTML(i);
+  $('#week').innerHTML=h;
+  var cats={};
+  S.week.forEach(function(s,i){if(s&&kindOf(i)==='d')cats[BYID[s.id].c]=1;});
+  var n=Object.keys(cats).length;
+  $('#summary').textContent=rangeLabel()+' · '+S.people+' personne'+(S.people>1?'s':'')+' · '+n+' famille'+(n>1?'s':'')+' de plats différentes sur les dîners';
+  $('#week-h').textContent='Votre semaine';
+}
+function shopping(){
+  var m={};
+  S.week.forEach(function(s){
+    if(!s)return;
+    BYID[s.id].i.forEach(function(x){
+      var k=x.n+'|'+x.u;
+      if(!m[k])m[k]={k:k,n:x.n,u:x.u,a:x.a,q:0};
+      m[k].q+=x.q;
+    });
+  });
+  var by={};
+  Object.keys(m).forEach(function(k){
+    var e=m[k];e.v=scale(e.q,e.u,S.people);
+    (by[e.a]=by[e.a]||[]).push(e);
+  });
+  return AORDER.filter(function(a){return by[a];}).map(function(a){
+    return {a:a,items:by[a].sort(function(x,y){return x.n.localeCompare(y.n,'fr');})};
+  });
+}
+function renderShop(){
+  var data=shopping(),total=0,done=0;
+  var h=data.map(function(g){
+    var li=g.items.map(function(e){
+      total++;
+      var c=!!S.checked[e.k];if(c)done++;
+      return '<li class="'+(c?'done':'')+'"><label><input type="checkbox" data-k="'+esc(e.k)+'"'+(c?' checked':'')+'><span class="nm">'+esc(e.n)+'</span><span class="qt">'+fmt(e.v,e.u)+'</span></label></li>';
+    }).join('');
+    return '<div class="aisle"><h4>'+AISLES[g.a]+'</h4><ul>'+li+'</ul></div>';
+  }).join('');
+  $('#shop').innerHTML=h||'<p class="empty">Composez une semaine pour obtenir la liste.</p>';
+  $('#shopSummary').textContent=total+' article'+(total>1?'s':'')+' · '+done+' coché'+(done>1?'s':'');
+}
+function renderControls(){
+  $('#people').textContent=S.people;
+  $('#minus').disabled=S.people<=1;
+  $('#plus').disabled=S.people>=8;
+  document.querySelectorAll('.chip').forEach(function(b){b.setAttribute('aria-pressed',S.diets.indexOf(b.dataset.d)>-1?'true':'false');});
+  $('#maxT').value=String(S.maxT);
+  $('#seasonal').checked=!!S.seasonal;
+  $('#seasonName').textContent=SEASON==='A'?'automne-hiver':'printemps-été';
+}
+function renderAll(){renderControls();renderWeek();renderShop();}
+
+/* copie */
+var stT=null;
+function say(m){var el=$('#status');el.textContent=m;clearTimeout(stT);stT=setTimeout(function(){el.textContent='';},3500);}
+function copy(text,label){
+  function fallback(){
+    var box=$('#fallback'),ta=$('#fbText');
+    box.className='on';ta.value=text;ta.focus();ta.select();
+    var ok=false;try{ok=document.execCommand('copy');}catch(e){}
+    if(ok){box.className='';say(label+' copié');}else{say('Copie manuelle nécessaire, voir plus bas');}
+  }
+  try{
+    navigator.clipboard.writeText(text).then(function(){$('#fallback').className='';say(label+' copié');},fallback);
+  }catch(e){fallback();}
+}
+function menuText(){
+  var lines=[rangeLabel()+' · '+S.people+' personne'+(S.people>1?'s':'')];
+  S.week.forEach(function(s,i){
+    if(!s)return;
+    var r=BYID[s.id];
+    var d=DAYS[i]+' '+dfmt.format(dateOf(i))+(i===6?' (déjeuner)':(i===7?' (dîner)':' (dîner)'))+' : ';
+    lines.push(d+(i===6?r.e+' / '+r.n+' / '+r.de:r.n));
+  });
+  return lines.join('\n');
+}
+function shopText(){
+  var out=['Liste de courses · '+rangeLabel()+' · '+S.people+' personne'+(S.people>1?'s':'')];
+  shopping().forEach(function(g){
+    out.push('');out.push(AISLES[g.a]);
+    g.items.forEach(function(e){out.push('- '+e.n+' : '+fmt(e.v,e.u));});
+  });
+  return out.join('\n');
+}
+
+/* événements */
+$('#week').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-act]');
+  if(!b)return;
+  var i=parseInt(b.dataset.i,10),s=S.week[i];
+  if(b.dataset.act==='lock'){
+    if(!s)return;
+    s.locked=!s.locked;save();renderWeek();return;
+  }
+  if(b.dataset.act==='reroll'){
+    var id=pick(i,s?s.id:undefined);
+    if(!id){say('Pas d\'autre recette avec ces réglages');return;}
+    S.week[i]={id:id,locked:false};
+    save();renderWeek();renderShop();
+  }
+});
+$('#week').addEventListener('toggle',function(e){
+  var d=e.target;
+  if(d&&d.tagName==='DETAILS'){openSet[d.dataset.i]=d.open;}
+},true);
+$('#shop').addEventListener('change',function(e){
+  var t=e.target;
+  if(!t||!t.dataset||t.dataset.k===undefined)return;
+  S.checked[t.dataset.k]=t.checked;
+  var li=t.closest('li');if(li)li.classList.toggle('done',t.checked);
+  save();
+  var total=document.querySelectorAll('#shop input').length,done=document.querySelectorAll('#shop input:checked').length;
+  $('#shopSummary').textContent=total+' article'+(total>1?'s':'')+' · '+done+' coché'+(done>1?'s':'');
+});
+$('#compose').addEventListener('click',function(){compose();renderAll();say('Nouvelle semaine composée');});
+$('#minus').addEventListener('click',function(){if(S.people>1){S.people--;save();renderAll();}});
+$('#plus').addEventListener('click',function(){if(S.people<8){S.people++;save();renderAll();}});
+document.querySelectorAll('.chip').forEach(function(b){
+  b.addEventListener('click',function(){
+    var d=b.dataset.d,k=S.diets.indexOf(d);
+    if(k>-1)S.diets.splice(k,1);else S.diets.push(d);
+    compose();renderAll();
+  });
+});
+$('#maxT').addEventListener('change',function(){S.maxT=parseInt($('#maxT').value,10)||30;compose();renderAll();});
+$('#seasonal').addEventListener('change',function(){S.seasonal=$('#seasonal').checked;compose();renderAll();});
+$('#copyMenu').addEventListener('click',function(){copy(menuText(),'Menu');});
+$('#copyShop').addEventListener('click',function(){copy(shopText(),'Liste');});
+$('#uncheck').addEventListener('click',function(){S.checked={};save();renderShop();});
+
+if(S.week.every(function(x){return !x;}))compose();
+renderAll();
+})();
+</script>
+
+<script>
+if('serviceWorker' in navigator && /^https?:/.test(location.protocol)){
+  window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});
+}
+</script>
+</body>
+</html>

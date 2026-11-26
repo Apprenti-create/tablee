@@ -1,0 +1,21 @@
+TABLÉE (version installable)
+
+Tous les fichiers doivent rester au même niveau, sans sous-dossier :
+index.html, sw.js, manifest.webmanifest, icon-192.png, icon-512.png, apple-touch-icon.png
+
+HÉBERGER GRATUITEMENT DEPUIS UN IPAD (GitHub Pages)
+1. Dans Safari, créez un compte sur github.com puis touchez + > New repository.
+   Nom : tablee. Cochez Public. Touchez Create repository.
+2. Touchez "uploading an existing file", choisissez les 6 fichiers (Fichiers > le dossier décompressé),
+   puis Commit changes.
+3. Settings > Pages > Source : Deploy from a branch, branche main, dossier / (root). Save.
+4. Après une minute, le site est en ligne sur https://VOTRE-NOM.github.io/tablee/
+
+INSTALLER SUR L'IPAD
+1. Ouvrez l'adresse dans Safari et laissez la page se charger complètement une fois (connexion nécessaire).
+2. Touchez Partager > Sur l'écran d'accueil > Ajouter.
+3. Ouvrez Tablée depuis l'icône : elle fonctionne ensuite sans connexion.
+
+METTRE À JOUR
+Remplacez index.html sur GitHub, et changez VERSION dans sw.js (tablee-v2, tablee-v3...)
+pour que les appareils récupèrent la nouvelle version.
