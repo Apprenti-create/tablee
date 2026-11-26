@@ -1,5 +1,5 @@
 /* Tablée : mode hors ligne. Changez VERSION à chaque mise à jour du site. */
-var VERSION = 'tablee-v1';
+var VERSION = 'tablee-v2';
 var SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', function (e) {
